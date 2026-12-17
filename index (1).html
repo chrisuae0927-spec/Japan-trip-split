@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Japan trip split</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfaf7,#12100f);--ink:light-dark(#1a1716,#f3efe9);--mut:light-dark(#6c645e,#a99f97);--red:light-dark(#d2232a,#ff5a52);--red2:light-dark(#fde8e6,#3a1615);--card:light-dark(#fff,#1d1a18);--line:light-dark(#e6e0d8,#36302c);--pos:light-dark(#1f7a4d,#5fd39a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:0 18px}
+h1,h2{line-height:1.05;margin:0}h2{font-size:22px;font-weight:900;margin-bottom:14px}
+button,input,select{font:inherit;font-size:16px;color:inherit}
+button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 16px}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--red);color:#fff}
+header .wrap{display:flex;align-items:end;justify-content:space-between;gap:16px;flex-wrap:wrap;padding-top:28px;padding-bottom:26px;position:relative}
+header h1{font-size:clamp(32px,6vw,52px);font-weight:900}
+header p{margin:6px 0 0;opacity:.9}
+.tot{text-align:right}.tot b{display:block;font-size:clamp(28px,5vw,44px);font-weight:900;line-height:1}
+.tot span{opacity:.9;font-size:14px}
+.sync{font-size:13px;opacity:.85;margin-top:4px}
+</style>
+<header><div class="wrap">
+  <div><h1>Japan trip split</h1><p>K · C · R · 蘇 · 蘇弟 · DN — everything in yen</p></div>
+  <div class="tot"><span>Trip total spent</span><b class="num" id="total">¥0</b><div class="sync" id="sync">Connecting…</div></div>
+</div></header>
+
+<style>
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px;margin:22px 0 8px}
+@media(max-width:900px){.board{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:420px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.p{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.p .nm{font-weight:900;font-size:22px;line-height:1.1}
+.p .net{font-size:24px;font-weight:900;margin:8px 0 2px;line-height:1.1}
+.p .net.pos{color:var(--pos)}.p .net.neg{color:var(--red)}
+.p small{display:block;color:var(--mut);font-size:13px;line-height:1.4}
+.hint{color:var(--mut);font-size:14px;margin:0 0 18px}
+</style>
+<main class="wrap">
+<div class="board" id="board"></div>
+<p class="hint">Green: is owed money. Red: owes money. Paid = what they put out; share = what they used.</p>
+
+<style>
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:860px){.cols{grid-template-columns:minmax(0,1fr)}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+label{display:block;font-size:14px;font-weight:700;margin:12px 0 6px}
+input[type=text],input[type=number],input[type=date],select{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);padding:0 12px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button[aria-pressed=true],.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{min-width:56px}
+.exact{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.exact div{display:flex;align-items:center;gap:6px}.exact span{font-weight:700;min-width:2.4em}
+.go{background:var(--red);color:#fff;border-color:var(--red);font-weight:700;width:100%;margin-top:18px}
+.msg{font-size:14px;margin-top:8px;min-height:1.4em}.msg.bad{color:var(--red)}
+.small{font-size:14px;min-height:36px;padding:0 10px}
+</style>
+<div class="cols">
+<section class="box" id="formbox">
+  <h2 id="ftitle">Add an expense</h2>
+  <div class="seg" role="group" aria-label="Kind">
+    <button type="button" id="kExp" aria-pressed="true">Expense</button>
+    <button type="button" id="kPay" aria-pressed="false">Payback between two people</button>
+  </div>
+  <form id="f" autocomplete="off">
+    <div id="expOnly"><label for="desc">What for</label><input type="text" id="desc" placeholder="e.g. Ramen in Shinjuku"></div>
+    <div class="row2">
+      <div><label for="amt">Amount (¥)</label><input type="number" id="amt" inputmode="numeric" min="0" step="1" placeholder="12000"></div>
+      <div><label for="date">Date</label><input type="date" id="date"></div>
+    </div>
+    <label for="payer" id="payerL">Paid by</label><select id="payer"></select>
+    <div id="toWrap" hidden><label for="to">Paid back to</label><select id="to"></select></div>
+    <div id="splitWrap">
+      <label>Split between</label>
+      <div class="seg" style="margin-bottom:8px">
+        <button type="button" class="small" id="mEq" aria-pressed="true">Equally</button>
+        <button type="button" class="small" id="mEx" aria-pressed="false">Exact amounts</button>
+        <button type="button" class="small" id="allBtn">Everyone</button>
+      </div>
+      <div class="chips" id="chips"></div>
+      <div class="exact" id="exact" hidden></div>
+      <div class="msg" id="exMsg"></div>
+    </div>
+    <button class="go" type="submit" id="save">Add expense</button>
+    <button type="button" id="cancel" hidden style="width:100%;margin-top:8px">Cancel editing</button>
+    <div class="msg" id="msg"></div>
+  </form>
+</section>
+
+<style>
+.tx{list-style:none;margin:0;padding:0}
+.tx li{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line);font-size:18px}
+.tx li:last-child{border-bottom:0}
+.tx b{font-weight:900}.tx .amt{margin-left:auto;font-weight:900;color:var(--red)}
+.tx .arr{color:var(--mut)}
+.done{color:var(--pos);font-weight:700}
+.acts{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.share{margin-top:22px;padding-top:18px;border-top:1px solid var(--line)}.share h3{margin:0 0 4px;font-size:18px;font-weight:900}.share p{margin:0;color:var(--mut);font-size:14px}
+</style>
+<section class="box">
+  <h2>Settle up</h2>
+  <ul class="tx" id="tx"></ul>
+  <div class="acts"><button type="button" id="copy">Copy summary</button><span class="msg" id="copyMsg"></span></div>
+  <div class="share">
+    <h3>Share with the group</h3>
+    <p>Everything is saved on this phone and packed into the link. After adding expenses, send the group the latest link. Opening anyone's link merges their entries in, so nothing gets lost.</p>
+    <button type="button" class="go" id="shareBtn" style="margin-top:6px">Share latest link</button>
+    <input type="text" id="linkBox" readonly aria-label="Latest link" style="margin-top:8px">
+    <div class="msg" id="shareMsg"></div>
+  </div>
+</section>
+</div>
+
+<style>
+.list{margin:26px 0 40px}
+.lh{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.lh h2{margin:0}
+.lh input{max-width:260px}
+.e{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 0;border-bottom:1px solid var(--line)}
+.e .t{font-weight:700}.e .a{font-weight:900;text-align:right}
+.e .m{color:var(--mut);font-size:14px}
+.e .b{display:flex;gap:6px;justify-content:end}
+.tag{display:inline-block;background:var(--red2);color:var(--red);border-radius:6px;padding:0 6px;font-size:12px;font-weight:700;margin-right:6px}
+.empty{color:var(--mut);padding:18px 0}
+</style>
+<section class="list">
+  <div class="lh"><h2>All expenses <span class="num" id="cnt" style="color:var(--mut);font-weight:500"></span></h2>
+  <input type="text" id="q" placeholder="Search" aria-label="Search expenses"></div>
+  <div id="list"></div>
+</section>
+</main>
+
+<script>
+{
+const P=["K","C","R","蘇","蘇弟","DN"];
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const yen=n=>(n<0?"−":"")+"¥"+Math.abs(Math.round(n)).toLocaleString("en-US");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+let items={},db=null,col=null,kind="exp",mode="eq",sel=new Set(P),editId=null;
+
+/* ---------- shares ---------- */
+function shares(x){
+  const s={};P.forEach(p=>s[p]=0);
+  if(x.kind==="pay"){s[x.to]=x.amt;return s}
+  if(x.mode==="ex"){for(const p in x.parts)if(p in s)s[p]=+x.parts[p]||0;return s}
+  const w=x.who.filter(p=>p in s);if(!w.length)return s;
+  const base=Math.floor(x.amt/w.length);let r=x.amt-base*w.length;
+  w.forEach(p=>{s[p]=base+(r>0?1:0);if(r>0)r--});
+  return s;
+}
+function compute(){
+  const paid={},share={};P.forEach(p=>{paid[p]=0;share[p]=0});let total=0;
+  for(const x of Object.values(items)){
+    if(!(x.payer in paid))continue;
+    paid[x.payer]+=x.amt;const s=shares(x);for(const p of P)share[p]+=s[p];
+    if(x.kind!=="pay")total+=x.amt;
+  }
+  return{paid,share,total};
+}
+function settle(net){
+  const cr=[],de=[];
+  P.forEach(p=>{const v=Math.round(net[p]);if(v>0)cr.push([p,v]);else if(v<0)de.push([p,-v])});
+  cr.sort((a,b)=>b[1]-a[1]);de.sort((a,b)=>b[1]-a[1]);
+  const out=[];let i=0,j=0;
+  while(i<de.length&&j<cr.length){const m=Math.min(de[i][1],cr[j][1]);if(m>0)out.push([de[i][0],cr[j][0],m]);de[i][1]-=m;cr[j][1]-=m;if(!de[i][1])i++;if(!cr[j][1])j++}
+  return out;
+}
+
+/* ---------- render ---------- */
+let lastTx=[];
+function render(){
+  const {paid,share,total}=compute(),net={};
+  P.forEach(p=>net[p]=paid[p]-share[p]);
+  $("total").textContent=yen(total);
+  $("board").innerHTML=P.map(p=>{const n=Math.round(net[p]);
+    return `<div class="p"><div class="nm">${esc(p)}</div><div class="net num ${n>0?"pos":n<0?"neg":""}">${n>0?"+":""}${yen(n)}</div>
+    <small class="num">Paid ${yen(paid[p])}</small><small class="num">Share ${yen(share[p])}</small></div>`}).join("");
+  lastTx=settle(net);
+  $("tx").innerHTML=lastTx.length?lastTx.map(([a,b,m])=>`<li><b>${esc(a)}</b><span class="arr">pays →</span><b>${esc(b)}</b><span class="amt num">${yen(m)}</span></li>`).join("")
+    :`<li class="done">${Object.keys(items).length?"All square — nobody owes anything.":"Add your first expense to see who owes whom."}</li>`;
+  const q=$("q").value.trim().toLowerCase();
+  const arr=Object.entries(items).sort((a,b)=>(b[1].date||"").localeCompare(a[1].date||"")||(b[1].ts||0)-(a[1].ts||0))
+    .filter(([,x])=>!q||[x.desc,x.payer,x.to,...(x.who||[])].join(" ").toLowerCase().includes(q));
+  $("cnt").textContent="("+Object.keys(items).length+")";
+  $("list").innerHTML=arr.length?arr.map(([id,x])=>{
+    let who;
+    if(x.kind==="pay")who=`${esc(x.payer)} paid back ${esc(x.to)}`;
+    else{const s=shares(x);const ws=P.filter(p=>s[p]>0);
+      who=`Paid by ${esc(x.payer)} · ${ws.length===6&&x.mode!=="ex"?"split by everyone":"for "+ws.map(p=>esc(p)+(x.mode==="ex"?" "+yen(s[p]):"")).join(", ")}${x.mode!=="ex"&&ws.length?" ("+yen(x.amt/ws.length)+" each)":""}`}
+    return `<div class="e"><div><div class="t">${x.kind==="pay"?'<span class="tag">Payback</span>':esc(x.desc||"Expense")}</div><div class="m">${esc(x.date||"")} · ${who}</div></div>
+    <div><div class="a num">${yen(x.amt)}</div><div class="b"><button class="small" data-ed="${esc(id)}">Edit</button><button class="small" data-del="${esc(id)}">Delete</button></div></div></div>`}).join("")
+    :`<div class="empty">${q?"Nothing matches that search.":"No expenses yet."}</div>`;
+}
+
+/* ---------- form ---------- */
+const opts=P.map(p=>`<option>${esc(p)}</option>`).join("");
+$("payer").innerHTML=opts;$("to").innerHTML=opts;$("to").value="C";
+$("date").value=today();
+function drawChips(){
+  $("chips").innerHTML=P.map(p=>`<button type="button" class="chip" aria-pressed="${sel.has(p)}" data-p="${esc(p)}">${esc(p)}</button>`).join("");
+  $("exact").innerHTML=P.map((p,i)=>`<div><span>${esc(p)}</span><input type="number" inputmode="numeric" min="0" step="1" id="ex${i}" placeholder="0"></div>`).join("");
+}
+drawChips();
+function setKind(k){kind=k;$("kExp").setAttribute("aria-pressed",k==="exp");$("kPay").setAttribute("aria-pressed",k==="pay");
+  $("expOnly").hidden=k==="pay";$("splitWrap").hidden=k==="pay";$("toWrap").hidden=k!=="pay";
+  $("payerL").textContent=k==="pay"?"Who paid back":"Paid by";updSave()}
+function setMode(m){mode=m;$("mEq").setAttribute("aria-pressed",m==="eq");$("mEx").setAttribute("aria-pressed",m==="ex");
+  $("chips").hidden=m==="ex";$("allBtn").hidden=m==="ex";$("exact").hidden=m!=="ex";exCheck()}
+function updSave(){$("save").textContent=editId?"Save changes":kind==="pay"?"Record payback":"Add expense";
+  $("ftitle").textContent=editId?"Edit entry":kind==="pay"?"Record a payback":"Add an expense";$("cancel").hidden=!editId}
+function exSum(){return P.reduce((s,p,i)=>s+(Math.round(+$("ex"+i).value)||0),0)}
+function exCheck(){if(mode!=="ex"){$("exMsg").textContent="";return}
+  const a=Math.round(+$("amt").value)||0,s=exSum(),d=a-s;
+  $("exMsg").className="msg"+(d?" bad":"");
+  $("exMsg").textContent=d?`Amounts add up to ${yen(s)} — ${d>0?yen(d)+" left to assign":yen(-d)+" too much"}.`:a?"Adds up.":""}
+$("kExp").onclick=()=>setKind("exp");$("kPay").onclick=()=>setKind("pay");
+$("mEq").onclick=()=>setMode("eq");$("mEx").onclick=()=>setMode("ex");
+$("allBtn").onclick=()=>{sel=new Set(sel.size===6?[]:P);document.querySelectorAll(".chip").forEach(c=>c.setAttribute("aria-pressed",sel.has(c.dataset.p)))};
+$("chips").onclick=e=>{const c=e.target.closest(".chip");if(!c)return;const p=c.dataset.p;sel.has(p)?sel.delete(p):sel.add(p);c.setAttribute("aria-pressed",sel.has(p))};
+$("f").addEventListener("input",exCheck);
+function resetForm(){editId=null;$("f").reset();$("date").value=today();$("to").value="C";sel=new Set(P);drawChips();setKind("exp");setMode("eq")}
+$("cancel").onclick=()=>{resetForm();$("msg").textContent=""};
+$("f").addEventListener("submit",async e=>{
+  e.preventDefault();const m=$("msg");m.className="msg bad";
+  const amt=Math.round(+$("amt").value);
+  if(!(amt>0)){m.textContent="Enter an amount in yen.";return}
+  const x={kind,amt,payer:$("payer").value,date:$("date").value||today(),ts:Date.now()};
+  if(kind==="pay"){x.to=$("to").value;x.desc="Payback";if(x.to===x.payer){m.textContent="Pick two different people.";return}}
+  else{x.desc=$("desc").value.trim()||"Expense";x.mode=mode;
+    if(mode==="eq"){x.who=P.filter(p=>sel.has(p));if(!x.who.length){m.textContent="Pick at least one person to split with.";return}}
+    else{x.parts={};P.forEach((p,i)=>{const v=Math.round(+$("ex"+i).value)||0;if(v>0)x.parts[p]=v});
+      if(exSum()!==amt){m.textContent="Exact amounts must add up to the total.";return}x.who=Object.keys(x.parts)}}
+  const id=editId||("e"+Date.now().toString(36)+Math.random().toString(36).slice(2,6));
+  if(editId&&items[id])x.ts=items[id].ts||x.ts;
+  x.mt=Date.now();
+  items[id]=x;render();
+  try{await saveOne(id,x);m.className="msg";m.textContent=editId?"Saved.":"Added.";resetForm()}
+  catch(err){m.textContent="Couldn't save — check your connection and try again."}
+});
+$("list").onclick=async e=>{
+  const ed=e.target.closest("[data-ed]"),del=e.target.closest("[data-del]");
+  if(ed){const id=ed.dataset.ed,x=items[id];if(!x)return;resetForm();editId=id;setKind(x.kind==="pay"?"pay":"exp");
+    $("amt").value=x.amt;$("date").value=x.date||today();$("payer").value=x.payer;
+    if(x.kind==="pay")$("to").value=x.to;else{$("desc").value=x.desc||"";
+      if(x.mode==="ex"){setMode("ex");P.forEach((p,i)=>$("ex"+i).value=x.parts[p]||"")}else{sel=new Set(x.who);drawChips();setMode("eq")}}
+    updSave();exCheck();$("formbox").scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(del){const id=del.dataset.del;
+    if(del.dataset.sure!=="1"){del.dataset.sure="1";del.textContent="Sure?";setTimeout(()=>{if(del.isConnected){del.dataset.sure="";del.textContent="Delete"}},3000);return}
+    delete items[id];await removeOne(id);render()}
+};
+$("q").addEventListener("input",render);
+$("copy").onclick=async()=>{
+  const {paid,share,total}=compute();
+  const t=["Japan trip — total spent "+yen(total),"",...P.map(p=>`${p}: paid ${yen(paid[p])}, share ${yen(share[p])}, net ${yen(paid[p]-share[p])}`),"","Settle up:",
+    ...(lastTx.length?lastTx.map(([a,b,m])=>`${a} → ${b}: ${yen(m)}`):["All square."])].join("\n");
+  try{await navigator.clipboard.writeText(t);$("copyMsg").textContent="Copied."}catch(err){$("copyMsg").textContent="Copy was blocked by the browser."}
+};
+
+/* ---------- storage: this device + the link ---------- */
+// Expenses entered before this version (kept unless someone deletes them).
+const SEED=[
+ {id:"emxs4nzwz5wtm",kind:"exp",desc:"Shinkansen",amt:5200,payer:"C",date:"2026-12-18",mode:"eq",who:["K","C","R","DN"],ts:1797546318227,mt:1797546318227},
+ {id:"emxs4peeiffc7",kind:"exp",desc:"白馬hotel",amt:366649,payer:"C",date:"2026-12-18",mode:"eq",who:["K","C","R","蘇","蘇弟","DN"],ts:1797546383658,mt:1797546383658},
+ {id:"emxs4ri8v3o23",kind:"exp",desc:"教練費",amt:176400,payer:"DN",date:"2026-12-18",mode:"eq",who:["K","C","R","DN"],ts:1797546481951,mt:1797546481951},
+ {id:"emxs4xqkp38f2",kind:"exp",desc:"Tokyo hotel",amt:135828,payer:"R",date:"2026-12-18",mode:"eq",who:["K","C","R","DN"],ts:1797546772681,mt:1797546772681}
+];
+const LK="jp-split-v2";
+let gone={}; // id -> time deleted
+const sync=$("sync");
+
+function valid(x){return x&&typeof x.id==="string"&&/^[a-z0-9]+$/i.test(x.id)&&x.amt>0&&P.includes(x.payer)}
+function merge(inItems,inGone){
+  const before=new Set(Object.keys(items));
+  for(const id in inGone){const t=+inGone[id]||0;if(t>(gone[id]||0))gone[id]=t}
+  for(const x of inItems){if(!valid(x))continue;const cur=items[x.id];
+    if(!cur||(x.mt||0)>(cur.mt||0))items[x.id]=x}
+  for(const id in gone)if(items[id]&&(items[id].mt||0)<=gone[id])delete items[id];
+  return Object.keys(items).filter(id=>!before.has(id)).length;
+}
+
+/* compact encoding for the link */
+const pack=()=>({v:1,i:Object.values(items).map(x=>[x.id,x.kind==="pay"?1:0,x.desc||"",x.amt,P.indexOf(x.payer),x.kind==="pay"?P.indexOf(x.to):-1,x.date||"",x.mode==="ex"?1:0,
+  P.reduce((m,p,k)=>m|((x.who||[]).includes(p)?1<<k:0),0),x.mode==="ex"?P.map(p=>(x.parts||{})[p]||0):0,x.ts||0,x.mt||0]),g:Object.entries(gone)});
+function unpack(o){
+  const its=(o&&o.i||[]).map(a=>{const x={id:String(a[0]),kind:a[1]?"pay":"exp",desc:String(a[2]),amt:Math.round(+a[3]),payer:P[a[4]],date:String(a[6]||""),ts:+a[10]||0,mt:+a[11]||0};
+    if(x.kind==="pay"){x.to=P[a[5]];x.who=[x.to];if(!x.to||x.to===x.payer)return null}
+    else{x.mode=a[7]?"ex":"eq";x.who=P.filter((p,k)=>a[8]&(1<<k));
+      if(x.mode==="ex"){x.parts={};P.forEach((p,k)=>{const v=Math.round(+(a[9]||[])[k]||0);if(v>0)x.parts[p]=v});x.who=Object.keys(x.parts)}}
+    return x}).filter(Boolean);
+  const g={};(o&&o.g||[]).forEach(([id,t])=>{g[String(id)]=+t||0});
+  return [its,g];
+}
+const b64=u8=>{let s="";for(let i=0;i<u8.length;i+=8192)s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192));return btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")};
+const unb64=s=>{s=s.replace(/-/g,"+").replace(/_/g,"/");const b=atob(s);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u};
+async function encode(o){
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(typeof CompressionStream==="function"){try{
+    const buf=await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer();
+    return "z"+b64(new Uint8Array(buf))}catch(e){}}
+  return "j"+b64(raw);
+}
+async function decode(s){
+  const kind=s[0],u=unb64(s.slice(1));
+  if(kind==="z"){const buf=await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer();return JSON.parse(new TextDecoder().decode(buf))}
+  return JSON.parse(new TextDecoder().decode(u));
+}
+
+let link=location.href.split("#")[0];
+async function persist(){
+  try{localStorage.setItem(LK,JSON.stringify({items,gone}))}catch(e){}
+  try{const h="#d="+await encode(pack());link=location.href.split("#")[0]+h;history.replaceState(null,"",h)}catch(e){}
+  $("linkBox").value=link;
+  sync.textContent=Object.keys(items).length+" entries · saved on this device";
+}
+async function saveOne(){await persist()}
+async function removeOne(id){gone[id]=Date.now();await persist()}
+
+$("shareBtn").onclick=async()=>{
+  await persist();const m=$("shareMsg");m.className="msg";
+  if(navigator.share){try{await navigator.share({title:"Japan trip split",url:link});m.textContent="Shared.";return}catch(e){if(e&&e.name==="AbortError")return}}
+  try{await navigator.clipboard.writeText(link);m.textContent="Link copied — paste it in your group chat."}
+  catch(e){$("linkBox").select();m.textContent="Copy the link in the box and paste it in your group chat."}
+};
+$("linkBox").addEventListener("focus",e=>e.target.select());
+
+async function loadFromHash(){
+  const mt=location.hash.match(/^#d=([A-Za-z0-9_-]+)$/);if(!mt)return 0;
+  try{const [its,g]=unpack(await decode(mt[1]));return merge(its,g)}
+  catch(e){$("shareMsg").className="msg bad";$("shareMsg").textContent="That link looks cut off, so it couldn't be read. Ask for it again.";return 0}
+}
+(async()=>{
+  try{const s=JSON.parse(localStorage.getItem(LK)||"null");if(s){merge(Object.values(s.items||{}),s.gone||{})}}catch(e){}
+  merge(SEED,{});
+  const added=await loadFromHash();
+  render();await persist();
+  if(added){$("shareMsg").className="msg";$("shareMsg").textContent="Added "+added+" new "+(added===1?"entry":"entries")+" from this link."}
+  addEventListener("hashchange",async()=>{const n=await loadFromHash();render();await persist();if(n){$("shareMsg").className="msg";$("shareMsg").textContent="Added "+n+" new "+(n===1?"entry":"entries")+" from this link."}});
+  addEventListener("storage",e=>{if(e.key!==LK)return;try{const s=JSON.parse(e.newValue||"null");if(s){merge(Object.values(s.items||{}),s.gone||{});render()}}catch(err){}});
+})();
+}
+</script>
+</body>
+</html>
